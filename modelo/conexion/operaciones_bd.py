@@ -169,8 +169,95 @@ class OperacionesBD:
         except Exception as e:
             return False, f"Error al registrar el producto en la base de datos: {e}"
 
-    def modificar_producto(self, *args, **kwargs):
-        raise NotImplementedError("La modificación de productos aún no está implementada.")
+    def modificar_producto(
+        self,
+        clave: str,
+        descripcion: str | None = None,
+        unidad: str | None = None,
+        precio: float | int | str | Decimal | None = None,
+        existencia: int | str | None = None,
+    ) -> tuple[bool, str | None]:
+        """
+        Ejecuta el procedimiento almacenado "Inventarios".sp_modificar_producto en PostgreSQL.
+        Retorna: (exito_bool, mensaje_error_o_none)
+        """
+        clave_limpia = (clave or "").strip()
+        if not clave_limpia:
+            return False, "La clave del producto es obligatoria para modificar."
+        if len(clave_limpia) > 6:
+            return False, "La clave no puede exceder los 6 caracteres."
+
+        desc_param = None
+        if descripcion is not None:
+            desc_limpia = descripcion.strip()
+            if not desc_limpia:
+                return False, "La descripción del producto no puede quedar vacía."
+            if len(desc_limpia) > 80:
+                return False, "La descripción no puede exceder los 80 caracteres."
+            desc_param = desc_limpia
+
+        unidad_param = None
+        if unidad is not None:
+            unidad_limpia = unidad.strip()
+            if not unidad_limpia:
+                return False, "La unidad no puede quedar vacía."
+            if len(unidad_limpia) > 10:
+                return False, "La unidad no puede exceder los 10 caracteres."
+            unidad_param = unidad_limpia
+
+        precio_param = None
+        if precio is not None and str(precio).strip() != "":
+            try:
+                precio_base = self._normalizar_precio_money(precio)
+                precio_decimal = Decimal(str(precio_base)).quantize(
+                    Decimal("0.01"), rounding=ROUND_HALF_UP
+                )
+                if precio_decimal < Decimal("0.00"):
+                    return False, "El precio no puede ser negativo."
+                precio_param = precio_decimal
+            except (InvalidOperation, ValueError, TypeError):
+                return False, "El precio ingresado no es válido."
+
+        existencia_param = None
+        if existencia is not None and str(existencia).strip() != "":
+            try:
+                existencia_num = int(existencia)
+                if existencia_num < 0:
+                    return False, "La existencia no puede ser negativa."
+                existencia_param = existencia_num
+            except (ValueError, TypeError):
+                return False, "La existencia debe ser un número entero válido."
+
+        try:
+            # Verifica que la clave exista antes de ejecutar el procedimiento
+            existentes, error_consulta = self.consultar_productos(clave_limpia)
+            if error_consulta:
+                return False, error_consulta
+            if not existentes:
+                return False, f"No se encontró ningún producto con la clave '{clave_limpia}'."
+
+            with self.conexion_bd as bd:
+                conn = bd.obtener_conexion()
+                with conn.cursor() as cur:
+                    cur.execute(
+                        'CALL "Inventarios".sp_modificar_producto('
+                        "%s, %s, %s, CASE WHEN %s IS NULL THEN NULL ELSE (%s::numeric)::money END, %s"
+                        ")",
+                        (
+                            clave_limpia,
+                            desc_param,
+                            unidad_param,
+                            precio_param,
+                            precio_param,
+                            existencia_param,
+                        ),
+                    )
+                conn.commit()
+            return True, None
+        except PsycopgError as e:
+            return False, self._extraer_mensaje_error(e)
+        except Exception as e:
+            return False, f"Error al modificar el producto en la base de datos: {e}"
 
     def eliminar_producto(self, *args, **kwargs):
         raise NotImplementedError("La eliminación de productos aún no está implementada.")
@@ -196,6 +283,22 @@ def agregar_producto(
     existencia: int | str = 0,
 ) -> tuple[bool, str | None]:
     return _operaciones_default.agregar_producto(
+        clave=clave,
+        descripcion=descripcion,
+        unidad=unidad,
+        precio=precio,
+        existencia=existencia,
+    )
+
+
+def modificar_producto(
+    clave: str,
+    descripcion: str | None = None,
+    unidad: str | None = None,
+    precio: float | int | str | Decimal | None = None,
+    existencia: int | str | None = None,
+) -> tuple[bool, str | None]:
+    return _operaciones_default.modificar_producto(
         clave=clave,
         descripcion=descripcion,
         unidad=unidad,

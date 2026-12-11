@@ -5,6 +5,7 @@ from modelo.conexion.operaciones_bd import (
     buscar_usuario_por_nickname,
     consultar_productos,
     agregar_producto,
+    modificar_producto as bd_modificar_producto,
 )
 
 app = Flask(__name__)
@@ -98,6 +99,96 @@ def _procesar_creacion_producto():
     )
 
 
+def _procesar_modificacion_producto():
+    productos, error_lista = consultar_productos()
+
+    datos = {
+        "clave": (request.form.get("clave") or "").strip(),
+        "descripcion": (request.form.get("descripcion") or "").strip(),
+        "unidad": (request.form.get("unidad") or "").strip(),
+        "precio": (request.form.get("precio") or "").strip(),
+        "existencia": (request.form.get("existencia") or "").strip(),
+    }
+    errores = {}
+
+    if not datos["clave"]:
+        errores["clave"] = "La clave del producto es obligatoria para modificar."
+    elif len(datos["clave"]) > 6:
+        errores["clave"] = "La clave no puede exceder los 6 caracteres."
+
+    if not datos["descripcion"]:
+        errores["descripcion"] = "La descripción del producto es obligatoria."
+    elif len(datos["descripcion"]) > 80:
+        errores["descripcion"] = "La descripción no puede exceder los 80 caracteres."
+
+    if not datos["unidad"]:
+        errores["unidad"] = "La unidad es obligatoria."
+    elif len(datos["unidad"]) > 10:
+        errores["unidad"] = "La unidad no puede exceder los 10 caracteres."
+
+    precio_val = None
+    if datos["precio"] == "":
+        errores["precio"] = "El precio es obligatorio."
+    else:
+        try:
+            precio_val = float(datos["precio"])
+            if precio_val < 0:
+                errores["precio"] = "El precio no puede ser negativo."
+            elif precio_val > 99999999.99:
+                errores["precio"] = "El precio excede el límite permitido."
+        except ValueError:
+            errores["precio"] = "Ingresa un precio numérico válido."
+
+    existencia_val = None
+    if datos["existencia"] == "":
+        errores["existencia"] = "La existencia es obligatoria."
+    else:
+        try:
+            existencia_val = int(datos["existencia"])
+            if existencia_val < 0:
+                errores["existencia"] = "La existencia no puede ser negativa."
+        except ValueError:
+            errores["existencia"] = "La existencia debe ser un número entero válido."
+
+    if errores:
+        return render_template(
+            "modificar_producto.html",
+            producto=datos,
+            productos=productos,
+            clave_buscada=datos["clave"],
+            errores=errores,
+            error_general=error_lista,
+        )
+
+    exito, error_bd = bd_modificar_producto(
+        clave=datos["clave"],
+        descripcion=datos["descripcion"],
+        unidad=datos["unidad"],
+        precio=precio_val,
+        existencia=existencia_val,
+    )
+
+    if not exito:
+        return render_template(
+            "modificar_producto.html",
+            producto=datos,
+            productos=productos,
+            clave_buscada=datos["clave"],
+            errores={},
+            error_general=error_bd or "No se pudo modificar el producto en la base de datos.",
+        )
+
+    productos_actualizados, _ = consultar_productos()
+    return render_template(
+        "modificar_producto.html",
+        producto={},
+        productos=productos_actualizados,
+        clave_buscada="",
+        errores={},
+        mensaje_exito=f"Producto '{datos['clave']}' actualizado correctamente en el inventario.",
+    )
+
+
 @app.route("/")
 @requiere_sesion
 def index():
@@ -144,10 +235,47 @@ def crear_producto_post():
     return _procesar_creacion_producto()
 
 
-@app.route("/modificar_producto")
+@app.route("/modificar_producto", methods=["GET", "POST"])
 @requiere_sesion
 def modificar_producto():
-    return render_template("modificar_producto.html")
+    if request.method == "POST":
+        return _procesar_modificacion_producto()
+
+    clave_buscada = (request.args.get("clave") or "").strip()
+    productos, error_bd = consultar_productos()
+    producto_seleccionado = {}
+    error_general = error_bd
+
+    if clave_buscada:
+        encontrados, error_busqueda = consultar_productos(clave_buscada)
+        if error_busqueda:
+            error_general = error_busqueda
+        elif encontrados:
+            producto_seleccionado = encontrados[0]
+        else:
+            error_general = f"No se encontró ningún producto con la clave '{clave_buscada}'."
+
+    return render_template(
+        "modificar_producto.html",
+        producto=producto_seleccionado,
+        productos=productos,
+        clave_buscada=clave_buscada,
+        errores={},
+        error_general=error_general,
+    )
+
+
+@app.route("/productos/modificar", methods=["GET", "POST"])
+@requiere_sesion
+def procesar_modificacion_producto_ruta():
+    if request.method == "POST":
+        return _procesar_modificacion_producto()
+    clave_buscada = (request.args.get("clave") or "").strip()
+    return redirect(
+        url_for("modificar_producto", clave=clave_buscada)
+        if clave_buscada
+        else url_for("modificar_producto")
+    )
 
 
 @app.route("/eliminar_producto")

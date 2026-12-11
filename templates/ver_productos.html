@@ -233,6 +233,3 @@
     }, 3000);
 </script>
 {% endblock %}
-```[cite: 5]
-
-Con esto, la vista carga inicialmente desde PostgreSQL con `consultar_productos` y cada 3 segundos consulta `/api/productos` para reflejar los cambios confirmados en la base de datos sin tener que recargar a mano. Si al probarlo sigue sin mostrarse algún producto, dime qué clave tiene y qué te devuelve al consultarlo en pgAdmin 4.

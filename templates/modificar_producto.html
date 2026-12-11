@@ -55,7 +55,6 @@
         padding-bottom: 50px;
     }
 
-    /* Buscador por clave dentro de la tarjeta */
     .lookup-box {
         background-color: #f8f5ff;
         border: 1px solid var(--morado-borde);
@@ -213,11 +212,10 @@
 {% endblock %}
 
 {% block contenido %}
-    <!-- Encabezado y presentación del apartado -->
     <div class="top-bar-actions">
         <div class="section-intro">
             <h2>Modificar Producto por Clave</h2>
-            <p>Localiza un electrodoméstico mediante su clave (SKU o ID) y actualiza sus datos en la base de datos PostgreSQL.</p>
+            <p>Localiza un electrodoméstico mediante su clave y actualiza sus datos en la base de datos PostgreSQL.</p>
         </div>
 
         <a href="/" class="btn-back">&larr; Volver al Inicio</a>
@@ -229,15 +227,16 @@
             <h2>Editar Información</h2>
 
             <!-- Buscador por clave -->
-            <form action="/productos/modificar" method="GET" class="lookup-box" id="form-buscar-clave">
-                <label for="clave_busqueda">Clave del Producto (Código / SKU o ID)</label>
+            <form action="/modificar_producto" method="GET" class="lookup-box" id="form-buscar-clave">
+                <label for="clave_busqueda">Clave del Producto (máx. 6 caracteres)</label>
                 <div class="lookup-row">
-                    <input 
-                        type="text" 
-                        id="clave_busqueda" 
-                        name="clave" 
-                        placeholder="Ej. ELEC-105 o 1" 
-                        value="{{ clave_buscada if clave_buscada else (producto.codigo if producto else '') }}"
+                    <input
+                        type="text"
+                        id="clave_busqueda"
+                        name="clave"
+                        maxlength="6"
+                        placeholder="Ej. PRD001"
+                        value="{{ clave_buscada if clave_buscada else (producto.clave if producto else '') }}"
                     >
                     <button type="submit" class="btn-buscar-clave">Cargar</button>
                 </div>
@@ -246,7 +245,6 @@
                 </span>
             </form>
 
-            <!-- Mensaje de error general desde el servidor -->
             {% if error_general %}
             <div class="alert-error-general" role="alert">
                 <strong>No se pudo completar la operación:</strong>
@@ -254,7 +252,6 @@
             </div>
             {% endif %}
 
-            <!-- Mensaje de éxito tras modificar -->
             {% if mensaje_exito %}
             <div class="alert-success" role="status">
                 {{ mensaje_exito }}
@@ -263,76 +260,79 @@
 
             <!-- Formulario para modificar el producto -->
             <form id="form-modificar-producto" action="/productos/modificar" method="POST" class="product-form" novalidate>
-                <input type="hidden" id="id_original" name="id_original" value="{{ producto.id if producto else '' }}">
-                <input type="hidden" id="clave_original" name="clave_original" value="{{ producto.codigo if producto else '' }}">
-
                 <div class="form-group">
-                    <label for="codigo">Clave / Código SKU *</label>
-                    <input 
-                        type="text" 
-                        id="codigo" 
-                        name="codigo" 
-                        maxlength="50" 
-                        placeholder="Ej. ELEC-105" 
-                        value="{{ producto.codigo if producto else '' }}"
-                        class="{% if errores and errores.codigo %}input-error{% endif %}"
+                    <label for="clave">Clave del Producto *</label>
+                    <input
+                        type="text"
+                        id="clave"
+                        name="clave"
+                        maxlength="6"
+                        placeholder="Ej. PRD001"
+                        value="{{ producto.clave if producto else '' }}"
+                        class="{% if errores and errores.clave %}input-error{% endif %}"
                         required
                     >
-                    <span class="field-hint">Obligatoria, única y sin espacios (máx. 50 caracteres).</span>
-                    <span id="error-codigo" class="error-text {% if errores and errores.codigo %}visible{% endif %}">
-                        {{ errores.codigo if errores and errores.codigo else '' }}
+                    <span class="field-hint">Obligatoria para identificar el registro (máx. 6 caracteres).</span>
+                    <span id="error-clave" class="error-text {% if errores and errores.clave %}visible{% endif %}">
+                        {{ errores.clave if errores and errores.clave else '' }}
                     </span>
                 </div>
 
                 <div class="form-group">
-                    <label for="nombre">Nombre del Producto *</label>
-                    <input 
-                        type="text" 
-                        id="nombre" 
-                        name="nombre" 
-                        maxlength="100" 
-                        placeholder="Ej. Lavadora Automática 18 kg" 
-                        value="{{ producto.nombre if producto else '' }}"
-                        class="{% if errores and errores.nombre %}input-error{% endif %}"
+                    <label for="descripcion">Descripción *</label>
+                    <input
+                        type="text"
+                        id="descripcion"
+                        name="descripcion"
+                        maxlength="80"
+                        placeholder="Ej. Lavadora Automática 18 kg"
+                        value="{{ producto.descripcion if producto else '' }}"
+                        class="{% if errores and errores.descripcion %}input-error{% endif %}"
                         required
                     >
-                    <span id="error-nombre" class="error-text {% if errores and errores.nombre %}visible{% endif %}">
-                        {{ errores.nombre if errores and errores.nombre else '' }}
+                    <span class="field-hint">Obligatoria, máximo 80 caracteres.</span>
+                    <span id="error-descripcion" class="error-text {% if errores and errores.descripcion %}visible{% endif %}">
+                        {{ errores.descripcion if errores and errores.descripcion else '' }}
                     </span>
                 </div>
 
                 <div class="form-group">
-                    <label for="categoria">Categoría *</label>
-                    <select 
-                        id="categoria" 
-                        name="categoria" 
-                        class="{% if errores and errores.categoria %}input-error{% endif %}"
+                    <label for="unidad">Unidad *</label>
+                    <input
+                        type="text"
+                        id="unidad"
+                        name="unidad"
+                        maxlength="10"
+                        list="sugerencias-unidad-mod"
+                        placeholder="Ej. PZA"
+                        value="{{ producto.unidad if producto else '' }}"
+                        class="{% if errores and errores.unidad %}input-error{% endif %}"
                         required
                     >
-                        <option value="">Selecciona una categoría...</option>
-                        <option value="Línea Blanca" {% if producto and producto.categoria == 'Línea Blanca' %}selected{% endif %}>Línea Blanca</option>
-                        <option value="Cocina" {% if producto and producto.categoria == 'Cocina' %}selected{% endif %}>Cocina</option>
-                        <option value="Climatización" {% if producto and producto.categoria == 'Climatización' %}selected{% endif %}>Climatización</option>
-                        <option value="Electrónica" {% if producto and producto.categoria == 'Electrónica' %}selected{% endif %}>Electrónica</option>
-                        <option value="Pequeños Electrodomésticos" {% if producto and producto.categoria == 'Pequeños Electrodomésticos' %}selected{% endif %}>Pequeños Electrodomésticos</option>
-                    </select>
-                    <span id="error-categoria" class="error-text {% if errores and errores.categoria %}visible{% endif %}">
-                        {{ errores.categoria if errores and errores.categoria else '' }}
+                    <datalist id="sugerencias-unidad-mod">
+                        <option value="PZA">
+                        <option value="CAJA">
+                        <option value="PAQ">
+                        <option value="JGO">
+                    </datalist>
+                    <span class="field-hint">Obligatoria, máximo 10 caracteres.</span>
+                    <span id="error-unidad" class="error-text {% if errores and errores.unidad %}visible{% endif %}">
+                        {{ errores.unidad if errores and errores.unidad else '' }}
                     </span>
                 </div>
 
                 <div class="form-row">
                     <div class="form-group">
                         <label for="precio">Precio ($) *</label>
-                        <input 
-                            type="number" 
-                            id="precio" 
-                            name="precio" 
-                            step="0.01" 
-                            min="0.01" 
+                        <input
+                            type="number"
+                            id="precio"
+                            name="precio"
+                            step="0.01"
+                            min="0"
                             max="99999999.99"
-                            placeholder="0.00" 
-                            value="{{ producto.precio if producto else '' }}"
+                            placeholder="0.00"
+                            value="{{ producto.precio if producto and producto.precio is not none else '' }}"
                             class="{% if errores and errores.precio %}input-error{% endif %}"
                             required
                         >
@@ -342,20 +342,20 @@
                     </div>
 
                     <div class="form-group">
-                        <label for="stock">Stock *</label>
-                        <input 
-                            type="number" 
-                            id="stock" 
-                            name="stock" 
-                            step="1" 
-                            min="0" 
-                            placeholder="0" 
-                            value="{{ producto.stock if producto else '' }}"
-                            class="{% if errores and errores.stock %}input-error{% endif %}"
+                        <label for="existencia">Existencia *</label>
+                        <input
+                            type="number"
+                            id="existencia"
+                            name="existencia"
+                            step="1"
+                            min="0"
+                            placeholder="0"
+                            value="{{ producto.existencia if producto and producto.existencia is not none else '' }}"
+                            class="{% if errores and errores.existencia %}input-error{% endif %}"
                             required
                         >
-                        <span id="error-stock" class="error-text {% if errores and errores.stock %}visible{% endif %}">
-                            {{ errores.stock if errores and errores.stock else '' }}
+                        <span id="error-existencia" class="error-text {% if errores and errores.existencia %}visible{% endif %}">
+                            {{ errores.existencia if errores and errores.existencia else '' }}
                         </span>
                     </div>
                 </div>
@@ -372,7 +372,7 @@
             <div class="table-header">
                 <h2>Productos Disponibles</h2>
                 <div class="search-form">
-                    <input type="text" id="filtro-rapido" placeholder="Filtrar por clave o nombre...">
+                    <input type="text" id="filtro-rapido" placeholder="Filtrar por clave o descripción...">
                 </div>
             </div>
 
@@ -380,10 +380,11 @@
                 <table id="tabla-referencia">
                     <thead>
                         <tr>
-                            <th>Clave / SKU</th>
-                            <th>Producto</th>
+                            <th>Clave</th>
+                            <th>Descripción</th>
+                            <th>Unidad</th>
                             <th>Precio</th>
-                            <th>Stock</th>
+                            <th>Existencia</th>
                             <th class="text-center">Elegir</th>
                         </tr>
                     </thead>
@@ -391,15 +392,16 @@
                         {% if productos %}
                             {% for item in productos %}
                             <tr>
-                                <td><strong>{{ item.codigo }}</strong></td>
-                                <td>{{ item.nombre }}</td>
+                                <td><strong>{{ item.clave }}</strong></td>
+                                <td>{{ item.descripcion }}</td>
+                                <td><span class="tag">{{ item.unidad }}</span></td>
                                 <td>${{ "%.2f"|format(item.precio) }}</td>
-                                <td>{{ item.stock }} uds.</td>
+                                <td>{{ item.existencia }}</td>
                                 <td class="text-center">
-                                    <button 
-                                        type="button" 
+                                    <button
+                                        type="button"
                                         class="btn-select-row"
-                                        onclick="cargarEnFormulario('{{ item.id }}', '{{ item.codigo }}', '{{ item.nombre|e }}', '{{ item.categoria|e }}', '{{ item.precio }}', '{{ item.stock }}')"
+                                        onclick="cargarEnFormulario('{{ item.clave|e }}', '{{ item.descripcion|e }}', '{{ item.unidad|e }}', '{{ item.precio }}', '{{ item.existencia }}')"
                                     >
                                         Seleccionar
                                     </button>
@@ -408,7 +410,7 @@
                             {% endfor %}
                         {% else %}
                             <tr>
-                                <td colspan="5" class="empty-state">
+                                <td colspan="6" class="empty-state">
                                     No hay productos registrados para mostrar.
                                 </td>
                             </tr>
@@ -422,19 +424,15 @@
 
 {% block scripts_extra %}
 <script>
-    // Carga un producto de la tabla hacia el formulario de edición
-    function cargarEnFormulario(id, codigo, nombre, categoria, precio, stock) {
-        document.getElementById('clave_busqueda').value = codigo;
-        document.getElementById('id_original').value = id;
-        document.getElementById('clave_original').value = codigo;
-        document.getElementById('codigo').value = codigo;
-        document.getElementById('nombre').value = nombre;
-        document.getElementById('categoria').value = categoria;
+    function cargarEnFormulario(clave, descripcion, unidad, precio, existencia) {
+        document.getElementById('clave_busqueda').value = clave;
+        document.getElementById('clave').value = clave;
+        document.getElementById('descripcion').value = descripcion;
+        document.getElementById('unidad').value = unidad;
         document.getElementById('precio').value = precio;
-        document.getElementById('stock').value = stock;
+        document.getElementById('existencia').value = existencia;
 
-        // Limpia errores visuales previos al cargar un registro válido
-        ['codigo', 'nombre', 'categoria', 'precio', 'stock'].forEach(campo => {
+        ['clave', 'descripcion', 'unidad', 'precio', 'existencia'].forEach(campo => {
             const input = document.getElementById(campo);
             const span = document.getElementById('error-' + campo);
             if (input) input.classList.remove('input-error');
@@ -446,9 +444,7 @@
     }
 
     function limpiarFormularioEdicion() {
-        document.getElementById('id_original').value = '';
-        document.getElementById('clave_original').value = '';
-        ['codigo', 'nombre', 'categoria', 'precio', 'stock'].forEach(campo => {
+        ['clave', 'descripcion', 'unidad', 'precio', 'existencia'].forEach(campo => {
             const input = document.getElementById(campo);
             const span = document.getElementById('error-' + campo);
             if (input) input.classList.remove('input-error');
@@ -459,7 +455,6 @@
         });
     }
 
-    // Validación de campos antes de enviar la actualización a PostgreSQL
     document.getElementById('form-modificar-producto').addEventListener('submit', function(evento) {
         let esValido = true;
 
@@ -480,49 +475,49 @@
             span.classList.remove('visible');
         }
 
-        const codigo = document.getElementById('codigo').value.trim();
-        if (!codigo) {
-            mostrarError('codigo', 'error-codigo', 'La clave SKU es obligatoria para identificar y actualizar el producto.');
-        } else if (codigo.length > 50) {
-            mostrarError('codigo', 'error-codigo', 'La clave no puede exceder los 50 caracteres.');
-        } else if (/\s/.test(codigo)) {
-            mostrarError('codigo', 'error-codigo', 'La clave no debe contener espacios en blanco.');
+        const clave = document.getElementById('clave').value.trim();
+        if (!clave) {
+            mostrarError('clave', 'error-clave', 'La clave del producto es obligatoria para actualizar.');
+        } else if (clave.length > 6) {
+            mostrarError('clave', 'error-clave', 'La clave no puede exceder los 6 caracteres.');
         } else {
-            limpiarError('codigo', 'error-codigo');
+            limpiarError('clave', 'error-clave');
         }
 
-        const nombre = document.getElementById('nombre').value.trim();
-        if (!nombre) {
-            mostrarError('nombre', 'error-nombre', 'El nombre del producto es obligatorio.');
-        } else if (nombre.length < 3 || nombre.length > 100) {
-            mostrarError('nombre', 'error-nombre', 'El nombre debe tener entre 3 y 100 caracteres.');
+        const descripcion = document.getElementById('descripcion').value.trim();
+        if (!descripcion) {
+            mostrarError('descripcion', 'error-descripcion', 'La descripción del producto es obligatoria.');
+        } else if (descripcion.length > 80) {
+            mostrarError('descripcion', 'error-descripcion', 'La descripción no puede exceder los 80 caracteres.');
         } else {
-            limpiarError('nombre', 'error-nombre');
+            limpiarError('descripcion', 'error-descripcion');
         }
 
-        const categoria = document.getElementById('categoria').value;
-        if (!categoria) {
-            mostrarError('categoria', 'error-categoria', 'Debes seleccionar una categoría válida.');
+        const unidad = document.getElementById('unidad').value.trim();
+        if (!unidad) {
+            mostrarError('unidad', 'error-unidad', 'La unidad es obligatoria.');
+        } else if (unidad.length > 10) {
+            mostrarError('unidad', 'error-unidad', 'La unidad no puede exceder los 10 caracteres.');
         } else {
-            limpiarError('categoria', 'error-categoria');
+            limpiarError('unidad', 'error-unidad');
         }
 
         const precioVal = document.getElementById('precio').value;
         const precio = parseFloat(precioVal);
-        if (precioVal === '' || isNaN(precio) || precio <= 0) {
-            mostrarError('precio', 'error-precio', 'Ingresa un precio válido mayor a 0.00.');
+        if (precioVal === '' || isNaN(precio) || precio < 0) {
+            mostrarError('precio', 'error-precio', 'Ingresa un precio válido mayor o igual a 0.00.');
         } else if (precio > 99999999.99) {
             mostrarError('precio', 'error-precio', 'El precio supera el límite permitido en la base de datos.');
         } else {
             limpiarError('precio', 'error-precio');
         }
 
-        const stockVal = document.getElementById('stock').value;
-        const stock = Number(stockVal);
-        if (stockVal === '' || !Number.isInteger(stock) || stock < 0) {
-            mostrarError('stock', 'error-stock', 'El stock debe ser un número entero mayor o igual a 0.');
+        const existenciaVal = document.getElementById('existencia').value;
+        const existencia = Number(existenciaVal);
+        if (existenciaVal === '' || !Number.isInteger(existencia) || existencia < 0) {
+            mostrarError('existencia', 'error-existencia', 'La existencia debe ser un número entero mayor o igual a 0.');
         } else {
-            limpiarError('stock', 'error-stock');
+            limpiarError('existencia', 'error-existencia');
         }
 
         if (!esValido) {
@@ -530,7 +525,6 @@
         }
     });
 
-    // Filtro rápido en la tabla de referencia
     document.getElementById('filtro-rapido').addEventListener('keyup', function() {
         const filtro = this.value.toLowerCase();
         const filas = document.querySelectorAll('#tabla-referencia tbody tr');
