@@ -229,7 +229,6 @@ class OperacionesBD:
                 return False, "La existencia debe ser un número entero válido."
 
         try:
-            # Verifica que la clave exista antes de ejecutar el procedimiento
             existentes, error_consulta = self.consultar_productos(clave_limpia)
             if error_consulta:
                 return False, error_consulta
@@ -259,8 +258,37 @@ class OperacionesBD:
         except Exception as e:
             return False, f"Error al modificar el producto en la base de datos: {e}"
 
-    def eliminar_producto(self, *args, **kwargs):
-        raise NotImplementedError("La eliminación de productos aún no está implementada.")
+    def eliminar_producto(self, clave: str) -> tuple[bool, str | None]:
+        """
+        Ejecuta el procedimiento almacenado "Inventarios".sp_eliminar_producto(%s) en PostgreSQL.
+        Retorna: (exito_bool, mensaje_error_o_none)
+        """
+        clave_limpia = (clave or "").strip()
+        if not clave_limpia:
+            return False, "Debes proporcionar la clave del producto a eliminar."
+        if len(clave_limpia) > 6:
+            return False, "La clave no puede exceder los 6 caracteres."
+
+        try:
+            existentes, error_consulta = self.consultar_productos(clave_limpia)
+            if error_consulta:
+                return False, error_consulta
+            if not existentes:
+                return False, f"No se encontró ningún producto con la clave '{clave_limpia}'."
+
+            with self.conexion_bd as bd:
+                conn = bd.obtener_conexion()
+                with conn.cursor() as cur:
+                    cur.execute(
+                        'CALL "Inventarios".sp_eliminar_producto(%s)',
+                        (clave_limpia,),
+                    )
+                conn.commit()
+            return True, None
+        except PsycopgError as e:
+            return False, self._extraer_mensaje_error(e)
+        except Exception as e:
+            return False, f"Error al eliminar el producto en la base de datos: {e}"
 
 
 # Funciones directas opcionales
@@ -305,3 +333,7 @@ def modificar_producto(
         precio=precio,
         existencia=existencia,
     )
+
+
+def eliminar_producto(clave: str) -> tuple[bool, str | None]:
+    return _operaciones_default.eliminar_producto(clave=clave)

@@ -56,7 +56,6 @@
         gap: 22px;
     }
 
-    /* Aviso de eliminación permanente */
     .permanent-warning {
         background-color: #fef2f2;
         border: 1px solid #fecaca;
@@ -74,7 +73,6 @@
         font-size: 1rem;
     }
 
-    /* Buscador por clave */
     .search-key-form {
         display: flex;
         gap: 10px;
@@ -132,7 +130,6 @@
         font-weight: 500;
     }
 
-    /* Ficha del producto encontrado antes de eliminar */
     .product-preview {
         margin-top: 22px;
         padding: 18px;
@@ -233,22 +230,20 @@
 {% endblock %}
 
 {% block contenido %}
-    <!-- Encabezado y presentación del apartado -->
     <div class="top-bar-actions">
         <div class="section-intro">
             <h2>Eliminar Producto por Clave</h2>
-            <p>Primero busca el producto mediante su clave (SKU) para verificar sus datos y proceder con su baja.</p>
+            <p>Primero busca el producto mediante su clave para verificar sus datos y proceder con su baja.</p>
         </div>
 
         <a href="/" class="btn-back">&larr; Volver al Inicio</a>
     </div>
 
     <div class="delete-wrapper">
-        <!-- Aviso claro de eliminación permanente -->
         <div class="permanent-warning" role="alert">
             <strong>Aviso importante: La eliminación de un producto es permanente</strong>
-            Una vez que confirmes, se eliminara el producto seleccionado, no podrá restaurarse 
-            estas seguro de eliminarlo ?
+            Una vez que confirmes, se eliminará el producto seleccionado y no podrá restaurarse.
+            ¿Estás seguro de eliminarlo?
         </div>
 
         {% if mensaje_exito %}
@@ -257,22 +252,21 @@
         </div>
         {% endif %}
 
-        <!-- Tarjeta principal: Paso 1 Buscar por clave -> Paso 2 Confirmar eliminación -->
         <section class="card">
             <h2>1. Buscar Producto por Clave</h2>
 
-            <form id="form-buscar-eliminar" action="/productos/eliminar" method="GET" novalidate>
+            <form id="form-buscar-eliminar" action="/eliminar_producto" method="GET" novalidate>
                 <label for="clave" style="font-size: 0.9rem; font-weight: 600; color: var(--texto-negro);">
-                    Clave / Código SKU del Producto *
+                    Clave del Producto *
                 </label>
 
                 <div class="search-key-form">
-                    <input 
-                        type="text" 
-                        id="clave" 
-                        name="clave" 
-                        maxlength="50"
-                        placeholder="Ej. ELEC-105" 
+                    <input
+                        type="text"
+                        id="clave"
+                        name="clave"
+                        maxlength="6"
+                        placeholder="Ej. PRD001"
                         value="{{ clave_buscada if clave_buscada else '' }}"
                         required
                     >
@@ -290,43 +284,42 @@
             </div>
             {% endif %}
 
-            <!-- Paso 2: Solo aparece cuando se encontró un producto con la clave buscada -->
             {% if producto %}
             <div class="product-preview">
                 <h3>2. Producto Encontrado — Verifica antes de eliminar</h3>
 
                 <div class="preview-grid">
                     <div class="preview-item">
-                        <span class="preview-label">Clave / SKU</span>
-                        <span class="preview-value">{{ producto.codigo }}</span>
+                        <span class="preview-label">Clave</span>
+                        <span class="preview-value">{{ producto.clave }}</span>
                     </div>
                     <div class="preview-item">
-                        <span class="preview-label">Nombre</span>
-                        <span class="preview-value">{{ producto.nombre }}</span>
+                        <span class="preview-label">Descripción</span>
+                        <span class="preview-value">{{ producto.descripcion }}</span>
                     </div>
                     <div class="preview-item">
-                        <span class="preview-label">Categoría</span>
-                        <span class="preview-value">{{ producto.categoria }}</span>
+                        <span class="preview-label">Unidad</span>
+                        <span class="preview-value">{{ producto.unidad }}</span>
                     </div>
                     <div class="preview-item">
                         <span class="preview-label">Precio</span>
                         <span class="preview-value">${{ "%.2f"|format(producto.precio) }}</span>
                     </div>
                     <div class="preview-item">
-                        <span class="preview-label">Stock</span>
-                        <span class="preview-value">{{ producto.stock }} uds.</span>
+                        <span class="preview-label">Existencia</span>
+                        <span class="preview-value">{{ producto.existencia }}</span>
                     </div>
                 </div>
 
-                <form 
-                    id="form-confirmar-eliminacion" 
-                    action="/productos/eliminar" 
-                    method="POST" 
+                <form
+                    id="form-confirmar-eliminacion"
+                    action="/productos/eliminar"
+                    method="POST"
                     class="delete-actions"
-                    onsubmit="return confirmarEliminacionPermanente('{{ producto.codigo|e }}', '{{ producto.nombre|e }}');"
+                    onsubmit="return confirmarEliminacionPermanente('{{ producto.clave|e }}', '{{ producto.descripcion|e }}');"
                 >
-                    <input type="hidden" name="clave" value="{{ producto.codigo }}">
-                    <a href="/productos/eliminar" class="btn btn-secondary" style="text-decoration: none;">Cancelar</a>
+                    <input type="hidden" name="clave" value="{{ producto.clave }}">
+                    <a href="/eliminar_producto" class="btn btn-secondary" style="text-decoration: none;">Cancelar</a>
                     <button type="submit" class="btn-danger-permanent">Eliminar Permanentemente</button>
                 </form>
             </div>
@@ -341,7 +334,6 @@
 
 {% block scripts_extra %}
 <script>
-    // Validar que se ingrese una clave antes de buscar
     document.getElementById('form-buscar-eliminar').addEventListener('submit', function(evento) {
         const inputClave = document.getElementById('clave');
         const spanError = document.getElementById('error-clave');
@@ -352,10 +344,10 @@
             inputClave.classList.add('input-error');
             spanError.textContent = 'Debes ingresar la clave del producto para buscarlo.';
             spanError.classList.add('visible');
-        } else if (/\s/.test(clave)) {
+        } else if (clave.length > 6) {
             evento.preventDefault();
             inputClave.classList.add('input-error');
-            spanError.textContent = 'La clave no debe contener espacios en blanco.';
+            spanError.textContent = 'La clave no puede exceder los 6 caracteres.';
             spanError.classList.add('visible');
         } else {
             inputClave.classList.remove('input-error');
@@ -364,10 +356,9 @@
         }
     });
 
-    // Confirmación adicional antes de enviar el DELETE a la base de datos
-    function confirmarEliminacionPermanente(codigo, nombre) {
+    function confirmarEliminacionPermanente(clave, descripcion) {
         return confirm(
-            `¿Estás seguro de eliminar PERMANENTEMENTE el producto "${nombre}" (Clave: ${codigo})?\n\nEsta acción no se puede deshacer.`
+            `¿Estás seguro de eliminar PERMANENTEMENTE el producto "${descripcion}" (Clave: ${clave})?\n\nEsta acción no se puede deshacer.`
         );
     }
 </script>

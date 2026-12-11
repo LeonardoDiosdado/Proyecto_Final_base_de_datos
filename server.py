@@ -6,6 +6,7 @@ from modelo.conexion.operaciones_bd import (
     consultar_productos,
     agregar_producto,
     modificar_producto as bd_modificar_producto,
+    eliminar_producto as bd_eliminar_producto,
 )
 
 app = Flask(__name__)
@@ -189,6 +190,56 @@ def _procesar_modificacion_producto():
     )
 
 
+def _render_vista_eliminar(
+    clave_buscada: str = "",
+    error_clave: str | None = None,
+    error_general: str | None = None,
+    mensaje_exito: str | None = None,
+):
+    producto_encontrado = None
+    if clave_buscada and not error_clave and not mensaje_exito:
+        encontrados, error_consulta = consultar_productos(clave_buscada)
+        if error_consulta:
+            error_general = error_consulta
+        elif encontrados:
+            producto_encontrado = encontrados[0]
+
+    return render_template(
+        "eliminar_producto.html",
+        clave_buscada=clave_buscada,
+        error_clave=error_clave,
+        error_general=error_general,
+        mensaje_exito=mensaje_exito,
+        producto=producto_encontrado,
+    )
+
+
+def _procesar_eliminacion_producto():
+    clave = (request.form.get("clave") or "").strip()
+    if not clave:
+        return _render_vista_eliminar(
+            clave_buscada="",
+            error_clave="Debes ingresar o seleccionar la clave del producto a eliminar.",
+        )
+    if len(clave) > 6:
+        return _render_vista_eliminar(
+            clave_buscada=clave,
+            error_clave="La clave no puede exceder los 6 caracteres.",
+        )
+
+    exito, error_bd = bd_eliminar_producto(clave)
+    if not exito:
+        return _render_vista_eliminar(
+            clave_buscada=clave,
+            error_general=error_bd or "No se pudo eliminar el producto en la base de datos.",
+        )
+
+    return _render_vista_eliminar(
+        clave_buscada="",
+        mensaje_exito=f"Producto con clave '{clave}' eliminado permanentemente del inventario.",
+    )
+
+
 @app.route("/")
 @requiere_sesion
 def index():
@@ -278,10 +329,36 @@ def procesar_modificacion_producto_ruta():
     )
 
 
-@app.route("/eliminar_producto")
+@app.route("/eliminar_producto", methods=["GET", "POST"])
 @requiere_sesion
 def eliminar_producto():
-    return render_template("eliminar_producto.html")
+    if request.method == "POST":
+        return _procesar_eliminacion_producto()
+
+    clave_buscada = (request.args.get("clave") or "").strip()
+    error_clave = None
+    if request.args and not clave_buscada:
+        error_clave = "Debes ingresar la clave del producto para buscarlo."
+    elif len(clave_buscada) > 6:
+        error_clave = "La clave no puede exceder los 6 caracteres."
+
+    return _render_vista_eliminar(
+        clave_buscada=clave_buscada,
+        error_clave=error_clave,
+    )
+
+
+@app.route("/productos/eliminar", methods=["GET", "POST"])
+@requiere_sesion
+def procesar_eliminacion_producto_ruta():
+    if request.method == "POST":
+        return _procesar_eliminacion_producto()
+    clave_buscada = (request.args.get("clave") or "").strip()
+    return redirect(
+        url_for("eliminar_producto", clave=clave_buscada)
+        if clave_buscada
+        else url_for("eliminar_producto")
+    )
 
 
 @app.route("/login", methods=["GET", "POST"])
