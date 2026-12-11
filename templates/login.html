@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% set ocultar_encabezado = True %}
+
+{% block titulo %}Iniciar Sesión | Electrodomésticos Patinzky{% endblock %}
+
+{% block estilos_extra %}
+<style>
+    .login-wrapper {
+        max-width: 440px;
+        margin: 35px auto 50px auto;
+    }
+
+    .login-header {
+        text-align: center;
+        margin-bottom: 22px;
+    }
+
+    .login-header h2 {
+        font-size: 1.55rem;
+        font-weight: 700;
+        color: var(--texto-negro);
+        margin-bottom: 6px;
+        border-bottom: none;
+        padding-bottom: 0;
+    }
+
+    .login-header p {
+        font-size: 0.94rem;
+        color: var(--texto-gris-oscuro);
+    }
+
+    /* Mensaje de credenciales incorrectas o error de autenticación */
+    .alert-login-error {
+        background-color: #fee2e2;
+        border: 1px solid #fecaca;
+        border-left: 4px solid #dc2626;
+        color: #7f1d1d;
+        padding: 13px 15px;
+        border-radius: 8px;
+        margin-bottom: 18px;
+        font-size: 0.9rem;
+    }
+
+    .alert-login-error strong {
+        display: block;
+        color: #991b1b;
+        margin-bottom: 3px;
+    }
+
+    .error-text {
+        color: #b91c1c;
+        font-size: 0.83rem;
+        font-weight: 600;
+        display: none;
+        margin-top: 2px;
+    }
+
+    .error-text.visible {
+        display: block;
+    }
+
+    .form-group input.input-error {
+        border-color: #dc2626;
+        background-color: #fef2f2;
+    }
+
+    .btn-login-submit {
+        width: 100%;
+        margin-top: 8px;
+    }
+</style>
+{% endblock %}
+
+{% block contenido %}
+<div class="login-wrapper">
+    <section class="card">
+        <div class="login-header">
+            <h2>Iniciar Sesión</h2>
+            <p>Ingresa tu usuario y contraseña para acceder al sistema de Electrodomésticos Patinzky.</p>
+        </div>
+
+        <!-- Mensaje general cuando usuario o contraseña no coinciden en la base de datos -->
+        {% if error_login %}
+        <div class="alert-login-error" role="alert">
+            <strong>Datos incorrectos</strong>
+            <span>{{ error_login }}</span>
+        </div>
+        {% endif %}
+
+        <form id="form-login" action="/login" method="POST" class="product-form" novalidate>
+            <div class="form-group">
+                <label for="usuario">Nombre de Usuario *</label>
+                <input
+                    type="text"
+                    id="usuario"
+                    name="usuario"
+                    autocomplete="username"
+                    placeholder="Ej. Juanito"
+                    value="{{ usuario_ingresado if usuario_ingresado else '' }}"
+                    class="{% if (errores and errores.usuario) or error_login %}input-error{% endif %}"
+                    required
+                >
+                <span id="error-usuario" class="error-text {% if errores and errores.usuario %}visible{% endif %}">
+                    {{ errores.usuario if errores and errores.usuario else '' }}
+                </span>
+            </div>
+
+            <div class="form-group">
+                <label for="contrasena">Contraseña *</label>
+                <input
+                    type="password"
+                    id="contrasena"
+                    name="contrasena"
+                    autocomplete="current-password"
+                    placeholder="Ingresa tu contraseña"
+                    class="{% if (errores and errores.contrasena) or error_login %}input-error{% endif %}"
+                    required
+                >
+                <span id="error-contrasena" class="error-text {% if errores and errores.contrasena %}visible{% endif %}">
+                    {{ errores.contrasena if errores and errores.contrasena else '' }}
+                </span>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-login-submit">Entrar</button>
+        </form>
+    </section>
+</div>
+{% endblock %}
+
+{% block scripts_extra %}
+<script>
+    document.getElementById('form-login').addEventListener('submit', function(evento) {
+        let esValido = true;
+
+        function mostrarError(idCampo, idMensaje, texto) {
+            const input = document.getElementById(idCampo);
+            const span = document.getElementById(idMensaje);
+            input.classList.add('input-error');
+            span.textContent = texto;
+            span.classList.add('visible');
+            esValido = false;
+        }
+
+        function limpiarError(idCampo, idMensaje) {
+            const input = document.getElementById(idCampo);
+            const span = document.getElementById(idMensaje);
+            input.classList.remove('input-error');
+            span.textContent = '';
+            span.classList.remove('visible');
+        }
+
+        const usuario = document.getElementById('usuario').value.trim();
+        if (!usuario) {
+            mostrarError('usuario', 'error-usuario', 'Debes ingresar tu nombre de usuario.');
+        } else {
+            limpiarError('usuario', 'error-usuario');
+        }
+
+        const contrasena = document.getElementById('contrasena').value;
+        if (!contrasena) {
+            mostrarError('contrasena', 'error-contrasena', 'Debes ingresar tu contraseña.');
+        } else {
+            limpiarError('contrasena', 'error-contrasena');
+        }
+
+        if (!esValido) {
+            evento.preventDefault();
+        }
+    });
+</script>
+{% endblock %}

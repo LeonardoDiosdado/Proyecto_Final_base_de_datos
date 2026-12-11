@@ -1,0 +1,374 @@
+{% extends "base.html" %}
+
+{% block titulo %}Eliminar Producto | Electrodomésticos Patinzky{% endblock %}
+
+{% block insignia %}Baja de Inventario{% endblock %}
+
+{% block estilos_extra %}
+<style>
+    .top-bar-actions {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 15px;
+        max-width: 780px;
+        margin: 0 auto 20px auto;
+    }
+
+    .section-intro h2 {
+        font-size: 1.6rem;
+        font-weight: 700;
+        color: var(--texto-negro);
+        margin-bottom: 6px;
+    }
+
+    .section-intro p {
+        font-size: 0.98rem;
+        color: var(--texto-gris-oscuro);
+    }
+
+    .btn-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        text-decoration: none;
+        background-color: var(--blanco-puro);
+        color: var(--texto-negro);
+        border: 1px solid var(--morado-borde);
+        padding: 9px 15px;
+        border-radius: 8px;
+        font-size: 0.9rem;
+        font-weight: 600;
+        transition: background-color 0.2s, border-color 0.2s;
+    }
+
+    .btn-back:hover {
+        background-color: #f8f5ff;
+        border-color: var(--morado-principal);
+    }
+
+    .delete-wrapper {
+        max-width: 780px;
+        margin: 0 auto 50px auto;
+        display: flex;
+        flex-direction: column;
+        gap: 22px;
+    }
+
+    /* Aviso de eliminación permanente */
+    .permanent-warning {
+        background-color: #fef2f2;
+        border: 1px solid #fecaca;
+        border-left: 5px solid #dc2626;
+        color: #7f1d1d;
+        padding: 15px 18px;
+        border-radius: 10px;
+        font-size: 0.94rem;
+    }
+
+    .permanent-warning strong {
+        color: #991b1b;
+        display: block;
+        margin-bottom: 4px;
+        font-size: 1rem;
+    }
+
+    /* Buscador por clave */
+    .search-key-form {
+        display: flex;
+        gap: 10px;
+        margin-top: 8px;
+    }
+
+    .search-key-form input {
+        flex: 1;
+        min-width: 0;
+        padding: 11px 14px;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        font-size: 0.95rem;
+        color: var(--texto-negro);
+        background-color: var(--blanco-puro);
+    }
+
+    .search-key-form input:focus {
+        outline: none;
+        border-color: var(--morado-principal);
+        box-shadow: 0 0 0 3px rgba(107, 70, 193, 0.15);
+    }
+
+    .error-text {
+        color: #b91c1c;
+        font-size: 0.85rem;
+        font-weight: 600;
+        display: none;
+        margin-top: 8px;
+    }
+
+    .error-text.visible {
+        display: block;
+    }
+
+    .alert-error-general {
+        background-color: #fee2e2;
+        border: 1px solid #fecaca;
+        border-left: 4px solid #dc2626;
+        color: #7f1d1d;
+        padding: 13px 16px;
+        border-radius: 8px;
+        margin-top: 14px;
+        font-size: 0.92rem;
+    }
+
+    .alert-success {
+        background-color: #dcfce7;
+        border: 1px solid #bbf7d0;
+        border-left: 4px solid #16a34a;
+        color: #14532d;
+        padding: 14px 16px;
+        border-radius: 8px;
+        font-size: 0.94rem;
+        font-weight: 500;
+    }
+
+    /* Ficha del producto encontrado antes de eliminar */
+    .product-preview {
+        margin-top: 22px;
+        padding: 18px;
+        background-color: #faf8ff;
+        border: 1px solid var(--morado-borde);
+        border-radius: 10px;
+    }
+
+    .product-preview h3 {
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: var(--texto-negro);
+        margin-bottom: 14px;
+    }
+
+    .preview-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+        gap: 14px;
+        margin-bottom: 18px;
+    }
+
+    .preview-item {
+        background-color: var(--blanco-puro);
+        border: 1px solid #ede9fe;
+        border-radius: 8px;
+        padding: 10px 12px;
+    }
+
+    .preview-label {
+        display: block;
+        font-size: 0.78rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        color: var(--texto-gris-oscuro);
+        margin-bottom: 3px;
+    }
+
+    .preview-value {
+        font-size: 0.98rem;
+        font-weight: 700;
+        color: var(--texto-negro);
+    }
+
+    .delete-actions {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .btn-danger-permanent {
+        background-color: #dc2626;
+        color: var(--blanco-puro);
+        border: none;
+        border-radius: 8px;
+        padding: 11px 18px;
+        font-size: 0.95rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 0.2s, transform 0.1s;
+    }
+
+    .btn-danger-permanent:hover {
+        background-color: #b91c1c;
+    }
+
+    .btn-danger-permanent:active {
+        transform: scale(0.98);
+    }
+
+    .empty-lookup {
+        margin-top: 18px;
+        padding: 16px;
+        border-radius: 8px;
+        background-color: #f9fafb;
+        border: 1px dashed #cbd5e1;
+        color: var(--texto-gris-oscuro);
+        font-size: 0.92rem;
+    }
+
+    @media (max-width: 600px) {
+        .search-key-form {
+            flex-direction: column;
+        }
+        .delete-actions {
+            flex-direction: column-reverse;
+            align-items: stretch;
+        }
+        .delete-actions .btn,
+        .delete-actions .btn-danger-permanent {
+            width: 100%;
+            text-align: center;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block contenido %}
+    <!-- Encabezado y presentación del apartado -->
+    <div class="top-bar-actions">
+        <div class="section-intro">
+            <h2>Eliminar Producto por Clave</h2>
+            <p>Primero busca el producto mediante su clave (SKU) para verificar sus datos y proceder con su baja.</p>
+        </div>
+
+        <a href="/" class="btn-back">&larr; Volver al Inicio</a>
+    </div>
+
+    <div class="delete-wrapper">
+        <!-- Aviso claro de eliminación permanente -->
+        <div class="permanent-warning" role="alert">
+            <strong>Aviso importante: La eliminación de un producto es permanente</strong>
+            Una vez que confirmes, se eliminara el producto seleccionado, no podrá restaurarse 
+            estas seguro de eliminarlo ?
+        </div>
+
+        {% if mensaje_exito %}
+        <div class="alert-success" role="status">
+            {{ mensaje_exito }}
+        </div>
+        {% endif %}
+
+        <!-- Tarjeta principal: Paso 1 Buscar por clave -> Paso 2 Confirmar eliminación -->
+        <section class="card">
+            <h2>1. Buscar Producto por Clave</h2>
+
+            <form id="form-buscar-eliminar" action="/productos/eliminar" method="GET" novalidate>
+                <label for="clave" style="font-size: 0.9rem; font-weight: 600; color: var(--texto-negro);">
+                    Clave / Código SKU del Producto *
+                </label>
+
+                <div class="search-key-form">
+                    <input 
+                        type="text" 
+                        id="clave" 
+                        name="clave" 
+                        maxlength="50"
+                        placeholder="Ej. ELEC-105" 
+                        value="{{ clave_buscada if clave_buscada else '' }}"
+                        required
+                    >
+                    <button type="submit" class="btn btn-primary" style="margin-top: 0;">Buscar Producto</button>
+                </div>
+
+                <span id="error-clave" class="error-text {% if error_clave %}visible{% endif %}">
+                    {{ error_clave if error_clave else '' }}
+                </span>
+            </form>
+
+            {% if error_general %}
+            <div class="alert-error-general" role="alert">
+                <strong>No se pudo procesar la solicitud:</strong> {{ error_general }}
+            </div>
+            {% endif %}
+
+            <!-- Paso 2: Solo aparece cuando se encontró un producto con la clave buscada -->
+            {% if producto %}
+            <div class="product-preview">
+                <h3>2. Producto Encontrado — Verifica antes de eliminar</h3>
+
+                <div class="preview-grid">
+                    <div class="preview-item">
+                        <span class="preview-label">Clave / SKU</span>
+                        <span class="preview-value">{{ producto.codigo }}</span>
+                    </div>
+                    <div class="preview-item">
+                        <span class="preview-label">Nombre</span>
+                        <span class="preview-value">{{ producto.nombre }}</span>
+                    </div>
+                    <div class="preview-item">
+                        <span class="preview-label">Categoría</span>
+                        <span class="preview-value">{{ producto.categoria }}</span>
+                    </div>
+                    <div class="preview-item">
+                        <span class="preview-label">Precio</span>
+                        <span class="preview-value">${{ "%.2f"|format(producto.precio) }}</span>
+                    </div>
+                    <div class="preview-item">
+                        <span class="preview-label">Stock</span>
+                        <span class="preview-value">{{ producto.stock }} uds.</span>
+                    </div>
+                </div>
+
+                <form 
+                    id="form-confirmar-eliminacion" 
+                    action="/productos/eliminar" 
+                    method="POST" 
+                    class="delete-actions"
+                    onsubmit="return confirmarEliminacionPermanente('{{ producto.codigo|e }}', '{{ producto.nombre|e }}');"
+                >
+                    <input type="hidden" name="clave" value="{{ producto.codigo }}">
+                    <a href="/productos/eliminar" class="btn btn-secondary" style="text-decoration: none;">Cancelar</a>
+                    <button type="submit" class="btn-danger-permanent">Eliminar Permanentemente</button>
+                </form>
+            </div>
+            {% elif clave_buscada and not error_general %}
+            <div class="empty-lookup">
+                No se encontró ningún producto con la clave <strong>"{{ clave_buscada }}"</strong>. Verifica la clave e inténtalo de nuevo.
+            </div>
+            {% endif %}
+        </section>
+    </div>
+{% endblock %}
+
+{% block scripts_extra %}
+<script>
+    // Validar que se ingrese una clave antes de buscar
+    document.getElementById('form-buscar-eliminar').addEventListener('submit', function(evento) {
+        const inputClave = document.getElementById('clave');
+        const spanError = document.getElementById('error-clave');
+        const clave = inputClave.value.trim();
+
+        if (!clave) {
+            evento.preventDefault();
+            inputClave.classList.add('input-error');
+            spanError.textContent = 'Debes ingresar la clave del producto para buscarlo.';
+            spanError.classList.add('visible');
+        } else if (/\s/.test(clave)) {
+            evento.preventDefault();
+            inputClave.classList.add('input-error');
+            spanError.textContent = 'La clave no debe contener espacios en blanco.';
+            spanError.classList.add('visible');
+        } else {
+            inputClave.classList.remove('input-error');
+            spanError.textContent = '';
+            spanError.classList.remove('visible');
+        }
+    });
+
+    // Confirmación adicional antes de enviar el DELETE a la base de datos
+    function confirmarEliminacionPermanente(codigo, nombre) {
+        return confirm(
+            `¿Estás seguro de eliminar PERMANENTEMENTE el producto "${nombre}" (Clave: ${codigo})?\n\nEsta acción no se puede deshacer.`
+        );
+    }
+</script>
+{% endblock %}

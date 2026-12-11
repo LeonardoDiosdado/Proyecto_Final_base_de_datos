@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block titulo %}Electrodomésticos Patinzky{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='static/css/styles.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    {% block estilos_extra %}{% endblock %}
+</head>
+<body>
+
+    {% if not ocultar_encabezado %}
+    <header class="navbar">
+        <div class="container header-content">
+            <h1>
+                <a href="/" class="brand-link">
+                    {% block encabezado %}Electrodomésticos Patinzky{% endblock %}
+                </a>
+            </h1>
+            <span class="badge-db">{% block insignia %}Sistema de Gestión{% endblock %}</span>
+        </div>
+    </header>
+    {% endif %}
+
+    <main class="container">
+        {% block contenido %}
+        <!-- Aquí se cargará el contenido específico de cada página -->
+        {% endblock %}
+    </main>
+
+    {% block scripts_extra %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+
+{% block titulo %}Ver Productos | Electrodomésticos Patinzky{% endblock %}
+
+{% block insignia %}Catálogo e Inventario{% endblock %}
+
+{% block estilos_extra %}
+<style>
+    .section-intro {
+        margin-bottom: 24px;
+    }
+
+    .section-intro h2 {
+        font-size: 1.6rem;
+        font-weight: 700;
+        color: var(--texto-negro);
+        margin-bottom: 6px;
+    }
+
+    .section-intro p {
+        font-size: 0.98rem;
+        color: var(--texto-gris-oscuro);
+    }
+
+    .top-bar-actions {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 15px;
+        margin-bottom: 20px;
+    }
+
+    .btn-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        text-decoration: none;
+        background-color: var(--blanco-puro);
+        color: var(--texto-negro);
+        border: 1px solid var(--morado-borde);
+        padding: 9px 15px;
+        border-radius: 8px;
+        font-size: 0.9rem;
+        font-weight: 600;
+        transition: background-color 0.2s, border-color 0.2s;
+    }
+
+    .btn-back:hover {
+        background-color: #f8f5ff;
+        border-color: var(--morado-principal);
+    }
+
+    .stock-badge {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 6px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        background-color: #dcfce7;
+        color: #166534;
+    }
+
+    .stock-badge.low-stock {
+        background-color: #fef3c7;
+        color: #92400e;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 40px 20px;
+        color: var(--texto-gris-oscuro);
+    }
+</style>
+{% endblock %}
+
+{% block contenido %}
+    <!-- Encabezado y presentación del apartado -->
+    <div class="top-bar-actions">
+        <div class="section-intro" style="margin-bottom: 0;">
+            <h2>Catálogo de Productos</h2>
+            <p>Consulta los electrodomésticos registrados actualmente en la base de datos de Electrodomésticos Patinzky.</p>
+        </div>
+
+        <a href="/" class="btn-back">&larr; Volver al Inicio</a>
+    </div>
+
+    <!-- Tarjeta blanca con buscador y tabla -->
+    <section class="card">
+        <div class="table-header">
+            <h2>Existencias en Inventario</h2>
+
+            <!-- Buscador por formulario o filtrado instantáneo -->
+            <form action="/productos" method="GET" class="search-form">
+                <input type="text" id="buscador" name="q" placeholder="Buscar por código, nombre o categoría..." value="{{ request.args.get('q', '') }}">
+                <button type="submit" class="btn btn-search">Buscar</button>
+            </form>
+        </div>
+
+        <div class="table-responsive">
+            <table id="tabla-productos">
+                <thead>
+                    <tr>
+                        <th>Código / SKU</th>
+                        <th>Producto</th>
+                        <th>Categoría</th>
+                        <th>Precio</th>
+                        <th>Stock Disponible</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if productos %}
+                        {% for producto in productos %}
+                        <tr>
+                            <td><strong>{{ producto.codigo }}</strong></td>
+                            <td>{{ producto.nombre }}</td>
+                            <td><span class="tag">{{ producto.categoria }}</span></td>
+                            <td>${{ "%.2f"|format(producto.precio) }}</td>
+                            <td>
+                                <span class="stock-badge {% if producto.stock <= 5 %}low-stock{% endif %}">
+                                    {{ producto.stock }} uds.
+                                </span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="5" class="empty-state">
+                                No hay productos registrados o no se encontraron coincidencias con tu búsqueda.
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+{% endblock %}
+
+{% block scripts_extra %}
+<script>
+    // Filtrado rápido en pantalla mientras el usuario escribe
+    document.getElementById('buscador').addEventListener('keyup', function() {
+        const filtro = this.value.toLowerCase();
+        const filas = document.querySelectorAll('#tabla-productos tbody tr');
+
+        filas.forEach(fila => {
+            // Evita ocultar la fila de estado vacío si es la única
+            if (fila.querySelector('.empty-state')) return;
+            const textoFila = fila.textContent.toLowerCase();
+            fila.style.display = textoFila.includes(filtro) ? '' : 'none';
+        });
+    });
+</script>
+{% endblock %}

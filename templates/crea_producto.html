@@ -1,0 +1,354 @@
+{% extends "base.html" %}
+
+{% block titulo %}Crear Producto | Electrodomésticos Patinzky{% endblock %}
+
+{% block insignia %}Nuevo Registro{% endblock %}
+
+{% block estilos_extra %}
+<style>
+    .top-bar-actions {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 15px;
+        max-width: 680px;
+        margin: 0 auto 24px auto;
+    }
+
+    .section-intro h2 {
+        font-size: 1.6rem;
+        font-weight: 700;
+        color: var(--texto-negro);
+        margin-bottom: 6px;
+    }
+
+    .section-intro p {
+        font-size: 0.98rem;
+        color: var(--texto-gris-oscuro);
+    }
+
+    .btn-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        text-decoration: none;
+        background-color: var(--blanco-puro);
+        color: var(--texto-negro);
+        border: 1px solid var(--morado-borde);
+        padding: 9px 15px;
+        border-radius: 8px;
+        font-size: 0.9rem;
+        font-weight: 600;
+        transition: background-color 0.2s, border-color 0.2s;
+    }
+
+    .btn-back:hover {
+        background-color: #f8f5ff;
+        border-color: var(--morado-principal);
+    }
+
+    .create-card {
+        max-width: 680px;
+        margin: 0 auto 50px auto;
+    }
+
+    /* Alerta general de errores de base de datos o validación */
+    .alert-error-general {
+        background-color: #fee2e2;
+        border: 1px solid #fecaca;
+        border-left: 4px solid #dc2626;
+        color: #7f1d1d;
+        padding: 14px 16px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+        font-size: 0.92rem;
+    }
+
+    .alert-error-general strong {
+        display: block;
+        margin-bottom: 4px;
+        color: #991b1b;
+    }
+
+    /* Alerta de éxito opcional */
+    .alert-success {
+        background-color: #dcfce7;
+        border: 1px solid #bbf7d0;
+        border-left: 4px solid #16a34a;
+        color: #14532d;
+        padding: 14px 16px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+        font-size: 0.92rem;
+        font-weight: 500;
+    }
+
+    /* Mensajes de error por campo */
+    .error-text {
+        color: #b91c1c;
+        font-size: 0.83rem;
+        font-weight: 600;
+        display: none;
+        margin-top: 2px;
+    }
+
+    .error-text.visible {
+        display: block;
+    }
+
+    .form-group input.input-error,
+    .form-group select.input-error {
+        border-color: #dc2626;
+        background-color: #fef2f2;
+    }
+
+    .field-hint {
+        font-size: 0.8rem;
+        color: var(--texto-gris-oscuro);
+    }
+
+    .form-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 12px;
+        margin-top: 10px;
+    }
+
+    @media (max-width: 600px) {
+        .form-row {
+            grid-template-columns: 1fr;
+        }
+        .form-actions {
+            flex-direction: column-reverse;
+        }
+        .form-actions .btn {
+            width: 100%;
+            text-align: center;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block contenido %}
+    <!-- Encabezado y presentación del apartado -->
+    <div class="top-bar-actions">
+        <div class="section-intro">
+            <h2>Registrar Nuevo Producto</h2>
+            <p>Completa los datos del electrodoméstico para darlo de alta en el inventario de PostgreSQL.</p>
+        </div>
+
+        <a href="/" class="btn-back">&larr; Volver al Inicio</a>
+    </div>
+
+    <!-- Tarjeta blanca con el formulario -->
+    <section class="card create-card">
+        <h2>Datos del Electrodoméstico</h2>
+
+        <!-- Bloque de error general enviado desde el servidor (ej. llave duplicada o fallo SQL) -->
+        {% if error_general %}
+        <div class="alert-error-general" role="alert">
+            <strong>No se pudo guardar el producto en la base de datos:</strong>
+            <span>{{ error_general }}</span>
+        </div>
+        {% endif %}
+
+        <!-- Mensaje de confirmación si se registró correctamente -->
+        {% if mensaje_exito %}
+        <div class="alert-success" role="status">
+            {{ mensaje_exito }}
+        </div>
+        {% endif %}
+
+        <form id="form-crear-producto" action="/productos/crear" method="POST" class="product-form" novalidate>
+            
+            <!-- Campo 1: Código / SKU -->
+            <div class="form-group">
+                <label for="codigo">Código / SKU *</label>
+                <input 
+                    type="text" 
+                    id="codigo" 
+                    name="codigo" 
+                    maxlength="50" 
+                    placeholder="Ej. ELEC-105" 
+                    value="{{ datos.codigo if datos else '' }}"
+                    class="{% if errores and errores.codigo %}input-error{% endif %}"
+                    required
+                >
+                <span class="field-hint">Obligatorio, único y máximo 50 caracteres (sin espacios).</span>
+                <span id="error-codigo" class="error-text {% if errores and errores.codigo %}visible{% endif %}">
+                    {{ errores.codigo if errores and errores.codigo else '' }}
+                </span>
+            </div>
+
+            <!-- Campo 2: Nombre del Producto -->
+            <div class="form-group">
+                <label for="nombre">Nombre del Producto *</label>
+                <input 
+                    type="text" 
+                    id="nombre" 
+                    name="nombre" 
+                    maxlength="100" 
+                    placeholder="Ej. Refrigerador Inverter 14 Pies" 
+                    value="{{ datos.nombre if datos else '' }}"
+                    class="{% if errores and errores.nombre %}input-error{% endif %}"
+                    required
+                >
+                <span class="field-hint">Obligatorio, entre 3 y 100 caracteres.</span>
+                <span id="error-nombre" class="error-text {% if errores and errores.nombre %}visible{% endif %}">
+                    {{ errores.nombre if errores and errores.nombre else '' }}
+                </span>
+            </div>
+
+            <!-- Campo 3: Categoría -->
+            <div class="form-group">
+                <label for="categoria">Categoría *</label>
+                <select 
+                    id="categoria" 
+                    name="categoria" 
+                    class="{% if errores and errores.categoria %}input-error{% endif %}"
+                    required
+                >
+                    <option value="">Selecciona una categoría...</option>
+                    <option value="Línea Blanca" {% if datos and datos.categoria == 'Línea Blanca' %}selected{% endif %}>Línea Blanca</option>
+                    <option value="Cocina" {% if datos and datos.categoria == 'Cocina' %}selected{% endif %}>Cocina</option>
+                    <option value="Climatización" {% if datos and datos.categoria == 'Climatización' %}selected{% endif %}>Climatización</option>
+                    <option value="Electrónica" {% if datos and datos.categoria == 'Electrónica' %}selected{% endif %}>Electrónica</option>
+                    <option value="Pequeños Electrodomésticos" {% if datos and datos.categoria == 'Pequeños Electrodomésticos' %}selected{% endif %}>Pequeños Electrodomésticos</option>
+                </select>
+                <span id="error-categoria" class="error-text {% if errores and errores.categoria %}visible{% endif %}">
+                    {{ errores.categoria if errores and errores.categoria else '' }}
+                </span>
+            </div>
+
+            <!-- Fila doble: Precio y Stock -->
+            <div class="form-row">
+                <!-- Campo 4: Precio -->
+                <div class="form-group">
+                    <label for="precio">Precio ($) *</label>
+                    <input 
+                        type="number" 
+                        id="precio" 
+                        name="precio" 
+                        step="0.01" 
+                        min="0.01" 
+                        max="99999999.99"
+                        placeholder="0.00" 
+                        value="{{ datos.precio if datos else '' }}"
+                        class="{% if errores and errores.precio %}input-error{% endif %}"
+                        required
+                    >
+                    <span class="field-hint">Valor numérico mayor a $0.00 (hasta 2 decimales).</span>
+                    <span id="error-precio" class="error-text {% if errores and errores.precio %}visible{% endif %}">
+                        {{ errores.precio if errores and errores.precio else '' }}
+                    </span>
+                </div>
+
+                <!-- Campo 5: Stock -->
+                <div class="form-group">
+                    <label for="stock">Stock Inicial *</label>
+                    <input 
+                        type="number" 
+                        id="stock" 
+                        name="stock" 
+                        step="1" 
+                        min="0" 
+                        placeholder="0" 
+                        value="{{ datos.stock if datos else '' }}"
+                        class="{% if errores and errores.stock %}input-error{% endif %}"
+                        required
+                    >
+                    <span class="field-hint">Número entero igual o mayor a 0.</span>
+                    <span id="error-stock" class="error-text {% if errores and errores.stock %}visible{% endif %}">
+                        {{ errores.stock if errores and errores.stock else '' }}
+                    </span>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <a href="/" class="btn btn-secondary" style="text-decoration: none;">Cancelar</a>
+                <button type="submit" class="btn btn-primary" style="margin-top: 0;">Guardar Producto</button>
+            </div>
+        </form>
+    </section>
+{% endblock %}
+
+{% block scripts_extra %}
+<script>
+    // Validación previa en el navegador antes de enviar a PostgreSQL
+    document.getElementById('form-crear-producto').addEventListener('submit', function(evento) {
+        let esValido = true;
+
+        function mostrarError(idCampo, idMensaje, texto) {
+            const input = document.getElementById(idCampo);
+            const span = document.getElementById(idMensaje);
+            input.classList.add('input-error');
+            span.textContent = texto;
+            span.classList.add('visible');
+            esValido = false;
+        }
+
+        function limpiarError(idCampo, idMensaje) {
+            const input = document.getElementById(idCampo);
+            const span = document.getElementById(idMensaje);
+            input.classList.remove('input-error');
+            span.textContent = '';
+            span.classList.remove('visible');
+        }
+
+        // 1. Validar Código (VARCHAR(50), NOT NULL, sin espacios)
+        const codigo = document.getElementById('codigo').value.trim();
+        if (!codigo) {
+            mostrarError('codigo', 'error-codigo', 'El código SKU es obligatorio.');
+        } else if (codigo.length > 50) {
+            mostrarError('codigo', 'error-codigo', 'El código no puede exceder los 50 caracteres.');
+        } else if (/\s/.test(codigo)) {
+            mostrarError('codigo', 'error-codigo', 'El código no debe contener espacios en blanco.');
+        } else {
+            limpiarError('codigo', 'error-codigo');
+        }
+
+        // 2. Validar Nombre (VARCHAR(100), NOT NULL)
+        const nombre = document.getElementById('nombre').value.trim();
+        if (!nombre) {
+            mostrarError('nombre', 'error-nombre', 'El nombre del producto es obligatorio.');
+        } else if (nombre.length < 3 || nombre.length > 100) {
+            mostrarError('nombre', 'error-nombre', 'El nombre debe tener entre 3 y 100 caracteres.');
+        } else {
+            limpiarError('nombre', 'error-nombre');
+        }
+
+        // 3. Validar Categoría (VARCHAR(50), NOT NULL)
+        const categoria = document.getElementById('categoria').value;
+        if (!categoria) {
+            mostrarError('categoria', 'error-categoria', 'Debes seleccionar una categoría válida.');
+        } else {
+            limpiarError('categoria', 'error-categoria');
+        }
+
+        // 4. Validar Precio (NUMERIC(10,2), > 0)
+        const precioVal = document.getElementById('precio').value;
+        const precio = parseFloat(precioVal);
+        if (precioVal === '' || isNaN(precio) || precio <= 0) {
+            mostrarError('precio', 'error-precio', 'Ingresa un precio válido mayor a 0.00.');
+        } else if (precio > 99999999.99) {
+            mostrarError('precio', 'error-precio', 'El precio supera el límite permitido (NUMERIC 10,2).');
+        } else {
+            limpiarError('precio', 'error-precio');
+        }
+
+        // 5. Validar Stock (INTEGER >= 0)
+        const stockVal = document.getElementById('stock').value;
+        const stock = Number(stockVal);
+        if (stockVal === '' || !Number.isInteger(stock) || stock < 0) {
+            mostrarError('stock', 'error-stock', 'El stock debe ser un número entero mayor o igual a 0.');
+        } else {
+            limpiarError('stock', 'error-stock');
+        }
+
+        if (!esValido) {
+            evento.preventDefault();
+        }
+    });
+</script>
+{% endblock %}

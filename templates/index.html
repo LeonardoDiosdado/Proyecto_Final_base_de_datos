@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+
+{% block titulo %}Inicio | Electrodomésticos Patinzky{% endblock %}
+
+{% block encabezado %}Electrodomésticos Patinzky{% endblock %}
+
+{% block insignia %}Panel Principal{% endblock %}
+
+{% block estilos_extra %}
+<style>
+    .bienvenida-section {
+        text-align: center;
+        max-width: 780px;
+        margin: 10px auto 35px auto;
+    }
+
+    .bienvenida-section h2 {
+        font-size: 1.75rem;
+        font-weight: 700;
+        color: var(--texto-negro);
+        margin-bottom: 10px;
+    }
+
+    .bienvenida-section p {
+        font-size: 1rem;
+        color: var(--texto-gris-oscuro);
+    }
+
+    /* Cuadrícula de tarjetas de navegación */
+    .menu-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 24px;
+        padding-bottom: 50px;
+    }
+
+    .menu-card {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        background-color: var(--blanco-puro);
+        border: 1px solid #e9d8fd;
+        border-top: 4px solid var(--morado-principal);
+        border-radius: 12px;
+        padding: 26px 22px;
+        text-decoration: none;
+        color: var(--texto-negro);
+        box-shadow: 0 4px 15px rgba(107, 70, 193, 0.08);
+        transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .menu-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 10px 22px rgba(107, 70, 193, 0.16);
+        border-color: var(--morado-principal);
+    }
+
+    .menu-card-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 46px;
+        height: 46px;
+        background-color: var(--bg-morado-suave);
+        color: var(--morado-principal);
+        border: 1px solid var(--morado-borde);
+        border-radius: 10px;
+        font-size: 1.35rem;
+        font-weight: 700;
+        margin-bottom: 16px;
+    }
+
+    .menu-card h3 {
+        font-size: 1.2rem;
+        font-weight: 700;
+        color: var(--texto-negro);
+        margin-bottom: 8px;
+    }
+
+    .menu-card p {
+        font-size: 0.92rem;
+        color: var(--texto-gris-oscuro);
+        margin-bottom: 20px;
+        line-height: 1.45;
+    }
+
+    .menu-card-link {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: var(--morado-principal);
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .menu-card:hover .menu-card-link {
+        color: var(--morado-hover);
+        text-decoration: underline;
+    }
+
+    /* Acento sutil diferenciado para Eliminar */
+    .menu-card.card-delete {
+        border-top-color: #dc2626;
+    }
+
+    .menu-card.card-delete .menu-card-icon {
+        background-color: #fee2e2;
+        color: #991b1b;
+        border-color: #fecaca;
+    }
+
+    .menu-card.card-delete .menu-card-link {
+        color: #991b1b;
+    }
+</style>
+{% endblock %}
+
+{% block contenido %}
+<section class="bienvenida-section">
+    <h2>Bienvenido a Electrodomésticos Patinzky</h2>
+    <p>Selecciona una de las siguientes opciones para administrar el inventario en la base de datos PostgreSQL.</p>
+</section>
+
+<section class="menu-grid">
+    <!-- Opción 1: Ver Productos -->
+    <a href="{{ url_for('ver_productos') }}" class="menu-card">
+        <div>
+            <div class="menu-card-icon">&#128203;</div>
+            <h3>Ver Productos</h3>
+            <p>Consulta el catálogo completo, revisa existencias actuales y busca artículos específicos.</p>
+        </div>
+        <span class="menu-card-link">Ir al inventario &rarr;</span>
+    </a>
+
+    <!-- Opción 2: Crear Productos -->
+    <a href="{{ url_for('crea_producto') }}" class="menu-card">
+        <div>
+            <div class="menu-card-icon">&#43;</div>
+            <h3>Crear Productos</h3>
+            <p>Registra nuevos electrodomésticos con su código SKU, categoría, precio y stock inicial.</p>
+        </div>
+        <span class="menu-card-link">Registrar nuevo &rarr;</span>
+    </a>
+
+    <!-- Opción 3: Modificar Productos -->
+    <a href="{{ url_for('modificar_producto') }}" class="menu-card">
+        <div>
+            <div class="menu-card-icon">&#9998;</div>
+            <h3>Modificar Productos</h3>
+            <p>Actualiza precios, cantidades disponibles, nombres o categorías de artículos existentes.</p>
+        </div>
+        <span class="menu-card-link">Editar registros &rarr;</span>
+    </a>
+
+    <!-- Opción 4: Eliminar Productos -->
+    <a href="{{ url_for('eliminar_producto') }}" class="menu-card card-delete">
+        <div>
+            <div class="menu-card-icon">&#128465;</div>
+            <h3>Eliminar Productos</h3>
+            <p>Da de baja artículos descontinuados o registros erróneos de la base de datos.</p>
+        </div>
+        <span class="menu-card-link">Gestionar bajas &rarr;</span>
+    </a>
+</section>
+{% endblock %}
