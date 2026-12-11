@@ -75,25 +75,39 @@
 {% endblock %}
 
 {% block contenido %}
-    <!-- Encabezado y presentación del apartado -->
     <div class="top-bar-actions">
         <div class="section-intro" style="margin-bottom: 0;">
             <h2>Catálogo de Productos</h2>
-            <p>Consulta los electrodomésticos registrados actualmente en la base de datos de Electrodomésticos Patinzky.</p>
+            <p>Consulta los electrodomésticos registrados en el inventario o filtra por su clave.</p>
         </div>
 
         <a href="/" class="btn-back">&larr; Volver al Inicio</a>
     </div>
 
-    <!-- Tarjeta blanca con buscador y tabla -->
+    {% if error_bd %}
+    <div class="alert-error-general" role="alert" style="margin-bottom: 18px;">
+        <strong>Error al consultar la base de datos:</strong>
+        <span>{{ error_bd }}</span>
+    </div>
+    {% endif %}
+
     <section class="card">
         <div class="table-header">
             <h2>Existencias en Inventario</h2>
 
-            <!-- Buscador por formulario o filtrado instantáneo -->
-            <form action="/productos" method="GET" class="search-form">
-                <input type="text" id="buscador" name="q" placeholder="Buscar por código, nombre o categoría..." value="{{ request.args.get('q', '') }}">
+            <form action="/ver_productos" method="GET" class="search-form">
+                <input
+                    type="text"
+                    id="buscador"
+                    name="clave"
+                    maxlength="6"
+                    placeholder="Buscar por clave (ej. PRD001)..."
+                    value="{{ clave_buscada if clave_buscada else '' }}"
+                >
                 <button type="submit" class="btn btn-search">Buscar</button>
+                {% if clave_buscada %}
+                <a href="/ver_productos" class="btn btn-secondary" style="text-decoration: none;">Todos</a>
+                {% endif %}
             </form>
         </div>
 
@@ -101,24 +115,24 @@
             <table id="tabla-productos">
                 <thead>
                     <tr>
-                        <th>Código / SKU</th>
-                        <th>Producto</th>
-                        <th>Categoría</th>
+                        <th>Clave</th>
+                        <th>Descripción</th>
+                        <th>Unidad</th>
                         <th>Precio</th>
-                        <th>Stock Disponible</th>
+                        <th>Existencia</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% if productos %}
                         {% for producto in productos %}
                         <tr>
-                            <td><strong>{{ producto.codigo }}</strong></td>
-                            <td>{{ producto.nombre }}</td>
-                            <td><span class="tag">{{ producto.categoria }}</span></td>
+                            <td><strong>{{ producto.clave }}</strong></td>
+                            <td>{{ producto.descripcion }}</td>
+                            <td><span class="tag">{{ producto.unidad }}</span></td>
                             <td>${{ "%.2f"|format(producto.precio) }}</td>
                             <td>
-                                <span class="stock-badge {% if producto.stock <= 5 %}low-stock{% endif %}">
-                                    {{ producto.stock }} uds.
+                                <span class="stock-badge {% if producto.existencia <= 5 %}low-stock{% endif %}">
+                                    {{ producto.existencia }}
                                 </span>
                             </td>
                         </tr>
@@ -126,7 +140,7 @@
                     {% else %}
                         <tr>
                             <td colspan="5" class="empty-state">
-                                No hay productos registrados o no se encontraron coincidencias con tu búsqueda.
+                                No hay productos registrados o no se encontraron coincidencias con la clave buscada.
                             </td>
                         </tr>
                     {% endif %}
@@ -138,17 +152,87 @@
 
 {% block scripts_extra %}
 <script>
-    // Filtrado rápido en pantalla mientras el usuario escribe
-    document.getElementById('buscador').addEventListener('keyup', function() {
-        const filtro = this.value.toLowerCase();
+    const inputBuscador = document.getElementById('buscador');
+
+    function aplicarFiltroLocal() {
+        const filtro = (inputBuscador ? inputBuscador.value : '').toLowerCase();
         const filas = document.querySelectorAll('#tabla-productos tbody tr');
 
         filas.forEach(fila => {
-            // Evita ocultar la fila de estado vacío si es la única
             if (fila.querySelector('.empty-state')) return;
             const textoFila = fila.textContent.toLowerCase();
             fila.style.display = textoFila.includes(filtro) ? '' : 'none';
         });
-    });
+    }
+
+    function escaparHtml(valor) {
+        return String(valor ?? '').replace(/[&<>"']/g, char => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;'
+        }[char]));
+    }
+
+    if (inputBuscador) {
+        inputBuscador.addEventListener('keyup', aplicarFiltroLocal);
+    }
+
+    async function sincronizarProductos() {
+        const clave = inputBuscador ? inputBuscador.value.trim() : '';
+        const url = clave
+            ? `/api/productos?clave=${encodeURIComponent(clave)}`
+            : '/api/productos';
+
+        try {
+            const respuesta = await fetch(url, { cache: 'no-store' });
+            const data = await respuesta.json();
+            if (!data.ok) return;
+
+            const tbody = document.querySelector('#tabla-productos tbody');
+            if (!tbody) return;
+
+            if (!Array.isArray(data.productos) || data.productos.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="empty-state">
+                            No hay productos registrados o no se encontraron coincidencias con la clave buscada.
+                        </td>
+                    </tr>`;
+                return;
+            }
+
+            tbody.innerHTML = data.productos.map(producto => {
+                const bajaExistencia = Number(producto.existencia) <= 5 ? 'low-stock' : '';
+                const precioFormateado = Number(producto.precio || 0).toFixed(2);
+                return `
+                    <tr>
+                        <td><strong>${escaparHtml(producto.clave)}</strong></td>
+                        <td>${escaparHtml(producto.descripcion)}</td>
+                        <td><span class="tag">${escaparHtml(producto.unidad)}</span></td>
+                        <td>$${precioFormateado}</td>
+                        <td>
+                            <span class="stock-badge ${bajaExistencia}">
+                                ${escaparHtml(producto.existencia)}
+                            </span>
+                        </td>
+                    </tr>`;
+            }).join('');
+
+            aplicarFiltroLocal();
+        } catch (error) {
+            console.error('Error al actualizar productos:', error);
+        }
+    }
+
+    setInterval(() => {
+        if (!document.hidden) {
+            sincronizarProductos();
+        }
+    }, 3000);
 </script>
 {% endblock %}
+```[cite: 5]
+
+Con esto, la vista carga inicialmente desde PostgreSQL con `consultar_productos` y cada 3 segundos consulta `/api/productos` para reflejar los cambios confirmados en la base de datos sin tener que recargar a mano. Si al probarlo sigue sin mostrarse algún producto, dime qué clave tiene y qué te devuelve al consultarlo en pgAdmin 4.

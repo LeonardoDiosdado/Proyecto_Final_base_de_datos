@@ -1,7 +1,7 @@
 import os
 from functools import wraps
-from flask import Flask, render_template, request, redirect, url_for, session
-from modelo.conexion.operaciones_bd import buscar_usuario_por_nickname
+from flask import Flask, render_template, request, redirect, url_for, session, jsonify
+from modelo.conexion.operaciones_bd import buscar_usuario_por_nickname, consultar_productos
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("FLASK_SECRET_KEY", "clave-secreta-patinzky-cambiar")
@@ -25,7 +25,27 @@ def index():
 @app.route("/ver_productos")
 @requiere_sesion
 def ver_productos():
-    return render_template("ver_productos.html")
+    clave_buscada = (request.args.get("clave") or request.args.get("q") or "").strip()
+    productos, error_bd = consultar_productos(clave_buscada if clave_buscada else None)
+
+    return render_template(
+        "ver_productos.html",
+        productos=productos,
+        clave_buscada=clave_buscada,
+        error_bd=error_bd,
+    )
+
+
+@app.route("/api/productos")
+@requiere_sesion
+def api_productos():
+    clave_buscada = (request.args.get("clave") or "").strip()
+    productos, error_bd = consultar_productos(clave_buscada if clave_buscada else None)
+
+    if error_bd:
+        return jsonify({"ok": False, "error": error_bd, "productos": []}), 500
+
+    return jsonify({"ok": True, "productos": productos})
 
 
 @app.route("/crea_producto")
