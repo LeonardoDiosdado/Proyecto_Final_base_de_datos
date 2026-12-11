@@ -1,3 +1,4 @@
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from psycopg import Error as PsycopgError
 from modelo.conexion.conexionbd import ConexionBD
 
@@ -18,7 +19,7 @@ class OperacionesBD:
         """Convierte valores tipo money (ej. '$1,250.00'), float, Decimal o int a float."""
         if valor_precio is None:
             return 0.0
-        if isinstance(valor_precio, (int, float)):
+        if isinstance(valor_precio, (int, float, Decimal)):
             return float(valor_precio)
         texto = str(valor_precio).strip()
         limpio = "".join(ch for ch in texto if ch.isdigit() or ch in ".-")
@@ -101,8 +102,72 @@ class OperacionesBD:
         """Consulta uno o todos los productos usando fn_consultar_productos."""
         return self.consultar_productos(clave=clave)
 
-    def agregar_producto(self, *args, **kwargs):
-        raise NotImplementedError("El registro de productos aún no está implementado.")
+    def agregar_producto(
+        self,
+        clave: str,
+        descripcion: str,
+        unidad: str,
+        precio: float | int | str | Decimal = 0,
+        existencia: int | str = 0,
+    ) -> tuple[bool, str | None]:
+        """
+        Ejecuta el procedimiento almacenado "Inventarios".sp_insertar_producto en PostgreSQL.
+        Retorna: (exito_bool, mensaje_error_o_none)
+        """
+        clave_limpia = (clave or "").strip()
+        descripcion_limpia = (descripcion or "").strip()
+        unidad_limpia = (unidad or "").strip()
+
+        if not clave_limpia:
+            return False, "La clave del producto es obligatoria."
+        if len(clave_limpia) > 6:
+            return False, "La clave no puede exceder los 6 caracteres."
+        if not descripcion_limpia:
+            return False, "La descripción del producto no puede estar vacía."
+        if len(descripcion_limpia) > 80:
+            return False, "La descripción no puede exceder los 80 caracteres."
+        if not unidad_limpia:
+            return False, "La unidad es obligatoria."
+        if len(unidad_limpia) > 10:
+            return False, "La unidad no puede exceder los 10 caracteres."
+
+        try:
+            precio_base = self._normalizar_precio_money(precio)
+            precio_decimal = Decimal(str(precio_base)).quantize(
+                Decimal("0.01"), rounding=ROUND_HALF_UP
+            )
+            if precio_decimal < Decimal("0.00"):
+                return False, "El precio no puede ser negativo."
+        except (InvalidOperation, ValueError, TypeError):
+            return False, "El precio ingresado no es válido."
+
+        try:
+            existencia_num = int(existencia)
+            if existencia_num < 0:
+                return False, "La existencia no puede ser negativa."
+        except (ValueError, TypeError):
+            return False, "La existencia debe ser un número entero válido."
+
+        try:
+            with self.conexion_bd as bd:
+                conn = bd.obtener_conexion()
+                with conn.cursor() as cur:
+                    cur.execute(
+                        'CALL "Inventarios".sp_insertar_producto(%s, %s, %s, (%s::numeric)::money, %s)',
+                        (
+                            clave_limpia,
+                            descripcion_limpia,
+                            unidad_limpia,
+                            precio_decimal,
+                            existencia_num,
+                        ),
+                    )
+                conn.commit()
+            return True, None
+        except PsycopgError as e:
+            return False, self._extraer_mensaje_error(e)
+        except Exception as e:
+            return False, f"Error al registrar el producto en la base de datos: {e}"
 
     def modificar_producto(self, *args, **kwargs):
         raise NotImplementedError("La modificación de productos aún no está implementada.")
@@ -121,3 +186,19 @@ def buscar_usuario_por_nickname(nickname: str) -> tuple[dict | None, str | None]
 
 def consultar_productos(clave: str | None = None) -> tuple[list[dict], str | None]:
     return _operaciones_default.consultar_productos(clave=clave)
+
+
+def agregar_producto(
+    clave: str,
+    descripcion: str,
+    unidad: str,
+    precio: float | int | str | Decimal = 0,
+    existencia: int | str = 0,
+) -> tuple[bool, str | None]:
+    return _operaciones_default.agregar_producto(
+        clave=clave,
+        descripcion=descripcion,
+        unidad=unidad,
+        precio=precio,
+        existencia=existencia,
+    )

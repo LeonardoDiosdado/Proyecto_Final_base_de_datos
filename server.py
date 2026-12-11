@@ -1,7 +1,11 @@
 import os
 from functools import wraps
 from flask import Flask, render_template, request, redirect, url_for, session, jsonify
-from modelo.conexion.operaciones_bd import buscar_usuario_por_nickname, consultar_productos
+from modelo.conexion.operaciones_bd import (
+    buscar_usuario_por_nickname,
+    consultar_productos,
+    agregar_producto,
+)
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("FLASK_SECRET_KEY", "clave-secreta-patinzky-cambiar")
@@ -14,6 +18,84 @@ def requiere_sesion(vista):
             return redirect(url_for("login"))
         return vista(*args, **kwargs)
     return decorada
+
+
+def _procesar_creacion_producto():
+    datos = {
+        "clave": (request.form.get("clave") or "").strip(),
+        "descripcion": (request.form.get("descripcion") or "").strip(),
+        "unidad": (request.form.get("unidad") or "").strip(),
+        "precio": (request.form.get("precio") or "").strip(),
+        "existencia": (request.form.get("existencia") or "").strip(),
+    }
+    errores = {}
+
+    if not datos["clave"]:
+        errores["clave"] = "La clave del producto es obligatoria."
+    elif len(datos["clave"]) > 6:
+        errores["clave"] = "La clave no puede exceder los 6 caracteres."
+
+    if not datos["descripcion"]:
+        errores["descripcion"] = "La descripción del producto es obligatoria."
+    elif len(datos["descripcion"]) > 80:
+        errores["descripcion"] = "La descripción no puede exceder los 80 caracteres."
+
+    if not datos["unidad"]:
+        errores["unidad"] = "La unidad es obligatoria."
+    elif len(datos["unidad"]) > 10:
+        errores["unidad"] = "La unidad no puede exceder los 10 caracteres."
+
+    precio_val = 0.0
+    if datos["precio"] == "":
+        errores["precio"] = "El precio es obligatorio."
+    else:
+        try:
+            precio_val = float(datos["precio"])
+            if precio_val < 0:
+                errores["precio"] = "El precio no puede ser negativo."
+            elif precio_val > 99999999.99:
+                errores["precio"] = "El precio excede el límite permitido."
+        except ValueError:
+            errores["precio"] = "Ingresa un precio numérico válido."
+
+    existencia_val = 0
+    if datos["existencia"] == "":
+        errores["existencia"] = "La existencia es obligatoria."
+    else:
+        try:
+            existencia_val = int(datos["existencia"])
+            if existencia_val < 0:
+                errores["existencia"] = "La existencia no puede ser negativa."
+        except ValueError:
+            errores["existencia"] = "La existencia debe ser un número entero válido."
+
+    if errores:
+        return render_template(
+            "crea_producto.html",
+            errores=errores,
+            datos=datos,
+        )
+
+    exito, error_bd = agregar_producto(
+        clave=datos["clave"],
+        descripcion=datos["descripcion"],
+        unidad=datos["unidad"],
+        precio=precio_val,
+        existencia=existencia_val,
+    )
+
+    if not exito:
+        return render_template(
+            "crea_producto.html",
+            error_general=error_bd or "No se pudo guardar el producto en la base de datos.",
+            datos=datos,
+        )
+
+    return render_template(
+        "crea_producto.html",
+        mensaje_exito=f"Producto '{datos['clave']}' registrado correctamente en el inventario.",
+        datos={},
+    )
 
 
 @app.route("/")
@@ -48,10 +130,18 @@ def api_productos():
     return jsonify({"ok": True, "productos": productos})
 
 
-@app.route("/crea_producto")
+@app.route("/crea_producto", methods=["GET", "POST"])
 @requiere_sesion
 def crea_producto():
-    return render_template("crea_producto.html")
+    if request.method == "POST":
+        return _procesar_creacion_producto()
+    return render_template("crea_producto.html", datos={}, errores={})
+
+
+@app.route("/productos/crear", methods=["POST"])
+@requiere_sesion
+def crear_producto_post():
+    return _procesar_creacion_producto()
 
 
 @app.route("/modificar_producto")
