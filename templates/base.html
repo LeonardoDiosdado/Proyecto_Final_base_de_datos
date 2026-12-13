@@ -6,6 +6,38 @@
     <title>{% block titulo %}Electrodomésticos Patinzky{% endblock %}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='static/css/styles.css') }}">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .user-session-label {
+            font-size: 0.9rem;
+            color: var(--texto-gris-oscuro, #4b5563);
+        }
+
+        .btn-logout {
+            display: inline-flex;
+            align-items: center;
+            text-decoration: none;
+            background-color: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fecaca;
+            padding: 7px 13px;
+            border-radius: 8px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            transition: background-color 0.2s, border-color 0.2s;
+        }
+
+        .btn-logout:hover {
+            background-color: #fecaca;
+            border-color: #f87171;
+        }
+    </style>
     {% block estilos_extra %}{% endblock %}
 </head>
 <body>
@@ -18,7 +50,15 @@
                     {% block encabezado %}Electrodomésticos Patinzky{% endblock %}
                 </a>
             </h1>
-            <span class="badge-db">{% block insignia %}Sistema de Gestión{% endblock %}</span>
+            <div class="header-right">
+                <span class="badge-db">{% block insignia %}Sistema de Gestión{% endblock %}</span>
+                {% if session.get("usuario") %}
+                <span class="user-session-label">
+                    <strong>{{ session.get("nombre_usuario") or session.get("usuario") }}</strong>
+                </span>
+                <a href="{{ url_for('logout') }}" class="btn-logout">Cerrar sesión</a>
+                {% endif %}
+            </div>
         </div>
     </header>
     {% endif %}
